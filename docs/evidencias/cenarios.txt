@@ -1,0 +1,82 @@
+Servidor: http://localhost:3200
+Execução: 2026-11-30 17:29:08 UTC
+
+== Cenário A: ciclo completo da doação (histórias 1 a 6)
+A1 doador publica
+  esperado: HTTP 201 contendo "status":"disponivel"
+  obtido:   HTTP 201 {"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"disponivel","ong":null,"criada_em":"2026-11-30 17:29:08","aceita_em":null,"coletada_em":null,"doador":"Padaria-1796059748"}
+  OK
+
+A2 ONG vê na lista
+  esperado: HTTP 200 contendo "doador":"Padaria-1796059748"
+  obtido:   HTTP 200 [{"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"disponivel","ong":null,"criada_em":"2026-11-30 17:29:08","aceita_em":null,"coletada_em":null,"doador":"Padaria-1796059748"}]
+  OK
+
+A3 ONG aceita
+  esperado: HTTP 200 contendo "status":"aceita"
+  obtido:   HTTP 200 {"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"aceita","ong":"ONG-A-1796059748","criada_em":"2026-11-30 17:29:08","aceita_em":"2026-11-30 17:29:09","coletada_em":null,"doador":"Padaria-1796059748"}
+  OK
+
+A4 entregador vê pendente
+  esperado: HTTP 200 contendo "ong":"ONG-A-1796059748"
+  obtido:   HTTP 200 [{"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"aceita","ong":"ONG-A-1796059748","criada_em":"2026-11-30 17:29:08","aceita_em":"2026-11-30 17:29:09","coletada_em":null,"doador":"Padaria-1796059748"}]
+  OK
+
+A5 entregador confirma retirada
+  esperado: HTTP 200 contendo "status":"coletada"
+  obtido:   HTTP 200 {"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"coletada","ong":"ONG-A-1796059748","criada_em":"2026-11-30 17:29:08","aceita_em":"2026-11-30 17:29:09","coletada_em":"2026-11-30 17:29:09","doador":"Padaria-1796059748"}
+  OK
+
+A6 coordenador conta coletas
+  esperado: HTTP 200 contendo "total":1
+  obtido:   HTTP 200 {"ong":"ONG-A-1796059748","inicio":"2026-11-30","fim":"2026-11-30","total":1}
+  OK
+
+A7 vigilância consulta a ONG
+  esperado: HTTP 200 contendo "vencida":false
+  obtido:   HTTP 200 {"ong":"ONG-A-1796059748","total":1,"itens":[{"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","coletada_em":"2026-11-30 17:29:09","vencida":false}]}
+  OK
+
+A8 doador acompanha
+  esperado: HTTP 200 contendo "status":"coletada"
+  obtido:   HTTP 200 {"doador":"Padaria-1796059748","total":1,"itens":[{"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"coletada","ong":"ONG-A-1796059748","criada_em":"2026-11-30 17:29:08","aceita_em":"2026-11-30 17:29:09","coletada_em":"2026-11-30 17:29:09","doador":"Padaria-1796059748"}]}
+  OK
+
+== Cenário B: erros que atravessam as histórias
+B1 segunda ONG tenta aceitar (RN3)
+  esperado: HTTP 400 contendo já foi aceita por outra ONG
+  obtido:   HTTP 400 {"erro":"doação já foi aceita por outra ONG"}
+  OK
+
+B2 coleta repetida
+  esperado: HTTP 400 contendo já foi coletada
+  obtido:   HTTP 400 {"erro":"doação já foi coletada"}
+  OK
+
+B3 validade vencida (RN1)
+  esperado: HTTP 400 contendo validade já vencida
+  obtido:   HTTP 400 {"erro":"validade já vencida: a data precisa ser hoje ou no futuro"}
+  OK
+
+B4 coleta sem aceite: publica
+  esperado: HTTP 201 contendo "id"
+  obtido:   HTTP 201 {"id":3,"tipo":"Arroz","quantidade":20,"unidade":"kg","validade":"2026-12-03","status":"disponivel","ong":null,"criada_em":"2026-11-30 17:29:09","aceita_em":null,"coletada_em":null,"doador":"Padaria-1796059748"}
+  OK
+
+B4 coleta sem aceite: tenta coletar
+  esperado: HTTP 400 contendo ainda não foi aceita
+  obtido:   HTTP 400 {"erro":"doação ainda não foi aceita por uma ONG"}
+  OK
+
+B5 o vínculo da primeira ONG se manteve
+  esperado: HTTP 200 contendo "ong":"ONG-A-1796059748"
+  obtido:   HTTP 200 {"doador":"Padaria-1796059748","total":2,"itens":[{"id":3,"tipo":"Arroz","quantidade":20,"unidade":"kg","validade":"2026-12-03","status":"disponivel","ong":null,"criada_em":"2026-11-30 17:29:09","aceita_em":null,"coletada_em":null,"doador":"Padaria-1796059748"},{"id":2,"tipo":"Pao","quantidade":20,"unidade":"kg","validade":"2026-12-01","status":"coletada","ong":"ONG-A-1796059748","criada_em":"2026-11-30 17:29:08","aceita_em":"2026-11-30 17:29:09","coletada_em":"2026-11-30 17:29:09","doador":"Padaria-1796059748"}]}
+  OK
+
+== Observação C: aceite com nome de ONG em branco (limitação conhecida)
+C1 o sistema aceita e grava a ONG vazia
+  esperado: HTTP 200 contendo "ong":""
+  obtido:   HTTP 200 {"id":3,"tipo":"Arroz","quantidade":20,"unidade":"kg","validade":"2026-12-03","status":"aceita","ong":"","criada_em":"2026-11-30 17:29:09","aceita_em":"2026-11-30 17:29:10","coletada_em":null,"doador":"Padaria-1796059748"}
+  OK
+
+Passos com falha: 0
