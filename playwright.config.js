@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { BANCO_DE_TESTE } from './tests/banco-de-teste.js';
 
 // Testes de fluxo pela interface (ADR 0007): `npm run test:e2e`.
 // Os arquivos terminam em .e2e.js para o Vitest (`npm test`) não os pegar.
@@ -7,6 +8,7 @@ const PORTA = 3100;
 export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: '**/*.e2e.js',
+  globalSetup: './tests/e2e/preparar.js',
   // Um servidor e um banco compartilhados: os testes rodam um de cada vez.
   workers: 1,
   fullyParallel: false,
@@ -22,12 +24,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  // Banco em memória: começa vazio a cada execução e não toca o dados.sqlite.
+  // Banco de teste, esvaziado em preparar.js; não toca o de desenvolvimento.
   // Nunca reaproveita um servidor já aberto, que pode estar com banco sujo.
   webServer: {
     command: 'node --no-warnings=ExperimentalWarning src/server.js',
     url: `http://localhost:${PORTA}/api/saude`,
-    env: { PORT: String(PORTA), DATABASE_FILE: ':memory:' },
+    env: { PORT: String(PORTA), DATABASE_URL: BANCO_DE_TESTE },
     reuseExistingServer: false,
   },
 });

@@ -1,7 +1,9 @@
+import { BANCO_DE_TESTE } from './tests/banco-de-teste.js';
+
 export default {
   test: {
-    // SQLite em memória: os testes não tocam o arquivo do banco de desenvolvimento.
-    env: { DATABASE_FILE: ':memory:' },
+    // Banco de teste separado: os testes apagam a tabela.
+    env: { DATABASE_URL: BANCO_DE_TESTE },
     // `npm run test:cobertura` gera o relatório em coverage/ (abra coverage/index.html).
     coverage: {
       include: ['src/**/*.js'],

@@ -54,5 +54,11 @@ export function criarApp() {
     responder((req) => doacoes.estoqueDaOng(req.query)),
   );
 
+  // História 6: o doador acompanha o destino das doações que publicou.
+  app.get(
+    '/api/doador/doacoes',
+    responder((req) => doacoes.doacoesDoDoador(req.query)),
+  );
+
   return app;
 }
