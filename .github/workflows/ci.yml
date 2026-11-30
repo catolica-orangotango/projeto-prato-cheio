@@ -19,29 +19,25 @@ jobs:
       # Para comentar a cobertura de testes no PR.
       pull-requests: write
 
-    # ---------------------------------------------------------------------
-    # UNIDADE 3 — quando migrarem para PostgreSQL, descomentem este bloco e
-    # a variável DATABASE_URL abaixo. Na Unidade 1 o banco é SQLite em
-    # memória, então o CI não precisa de serviço nenhum.
-    #
-    # services:
-    #   postgres:
-    #     image: postgres:16-alpine
-    #     env:
-    #       POSTGRES_USER: pratocheio
-    #       POSTGRES_PASSWORD: pratocheio
-    #       POSTGRES_DB: pratocheio
-    #     ports:
-    #       - 5432:5432
-    #     options: >-
-    #       --health-cmd="pg_isready -U pratocheio"
-    #       --health-interval=5s
-    #       --health-timeout=3s
-    #       --health-retries=10
-    #
-    # env:
-    #   DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
-    # ---------------------------------------------------------------------
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pratocheio
+          POSTGRES_PASSWORD: pratocheio
+          POSTGRES_DB: pratocheio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U pratocheio"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    # O banco do CI é descartável: aplicação e testes usam o mesmo.
+    env:
+      DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
+      DATABASE_URL_TESTE: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
 
     steps:
       - uses: actions/checkout@v7
@@ -90,6 +86,26 @@ jobs:
   testes-de-fluxo:
     runs-on: ubuntu-latest
     needs: build-e-testes
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pratocheio
+          POSTGRES_PASSWORD: pratocheio
+          POSTGRES_DB: pratocheio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U pratocheio"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    # O banco do CI é descartável: aplicação e testes usam o mesmo.
+    env:
+      DATABASE_URL: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
+      DATABASE_URL_TESTE: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
 
     steps:
       - uses: actions/checkout@v7

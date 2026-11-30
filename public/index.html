@@ -82,6 +82,8 @@
       <input id="unidade" placeholder="Ex.: porções, caixas, kg">
       <label for="validade">Validade / retirar até</label>
       <input id="validade" type="date">
+      <label for="doador">Seu nome (opcional, para acompanhar)</label>
+      <input id="doador">
       <button id="publicar">Publicar</button>
       <p id="publicar-aviso" class="aviso" aria-live="polite"></p>
     </fieldset>
@@ -115,6 +117,16 @@
       <button id="consultar-estoque">Consultar estoque</button>
       <p id="estoque-resultado" aria-live="polite"></p>
       <ul id="estoque-lista"></ul>
+    </fieldset>
+
+    <h2>Minhas doações</h2>
+    <fieldset>
+      <legend>Acompanhar o que publiquei</legend>
+      <label for="minhas-doador">Doador</label>
+      <input id="minhas-doador">
+      <button id="consultar-minhas">Consultar minhas doações</button>
+      <p id="minhas-resultado" aria-live="polite"></p>
+      <ul id="minhas-lista"></ul>
     </fieldset>
   </main>
 
@@ -202,7 +214,8 @@
           tipo: tipo.value,
           quantidade: quantidade.value,
           unidade: unidade.value,
-          validade: validade.value
+          validade: validade.value,
+          doador: document.getElementById('doador').value
         })
       });
       if (erro) {
@@ -245,6 +258,27 @@
         const li = document.createElement('li');
         li.textContent = `${d.tipo}: ${d.quantidade} ${d.unidade} (validade ${d.validade}, coletada em ${d.coletada_em})`;
         if (d.vencida) li.textContent += ' VENCIDA';
+        lista.appendChild(li);
+      }
+    };
+
+    // História 6: o doador vê em que pé está cada doação que publicou.
+    document.getElementById('consultar-minhas').onclick = async () => {
+      const params = new URLSearchParams({ doador: document.getElementById('minhas-doador').value });
+      const res = await fetch(`/api/doador/doacoes?${params}`);
+      const corpo = await res.json();
+      const resultado = document.getElementById('minhas-resultado');
+      const lista = document.getElementById('minhas-lista');
+      lista.innerHTML = '';
+      if (!res.ok) {
+        resultado.textContent = `Não foi possível consultar: ${corpo.erro}.`;
+        return;
+      }
+      resultado.textContent = `${corpo.doador} publicou ${corpo.total} doação(ões).`;
+      for (const d of corpo.itens) {
+        const li = document.createElement('li');
+        li.textContent = `${d.tipo}: ${d.quantidade} ${d.unidade} (validade ${d.validade}), situação: ${d.status}`;
+        if (d.ong) li.textContent += `, ONG: ${d.ong}`;
         lista.appendChild(li);
       }
     };

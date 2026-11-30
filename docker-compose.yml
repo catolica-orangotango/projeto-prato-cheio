@@ -1,0 +1,23 @@
+# PostgreSQL local de desenvolvimento e de teste (ADR 0001): docker compose up -d --wait
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pratocheio
+      POSTGRES_PASSWORD: pratocheio
+      POSTGRES_DB: pratocheio
+    ports:
+      # Se a 5432 já estiver em uso: PORTA_BANCO=5433, e a mesma porta nas URLs.
+      - '127.0.0.1:${PORTA_BANCO:-5432}:5432'
+    volumes:
+      - dados:/var/lib/postgresql/data
+      - ./docker/init-teste.sql:/docker-entrypoint-initdb.d/init-teste.sql:ro
+    healthcheck:
+      # -h força TCP: durante a inicialização o servidor só responde no socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'pratocheio', '-d', 'pratocheio']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dados:

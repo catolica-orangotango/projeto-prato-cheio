@@ -34,7 +34,7 @@ describe('a aplicação sobe', () => {
 // Walking skeleton: história zero ponta a ponta:
 // um doador publica uma doação -> uma ONG vê a doação -> a ONG a aceita e ela
 // some da lista para as demais.
-// Banco: SQLite em memória (vitest.config.js): nada a instalar, nada a subir.
+// Banco: PostgreSQL de teste (vitest.config.js): docker compose up -d --wait.
 // ---------------------------------------------------------------------------
 describe('publicar e listar doações', () => {
   beforeEach(async () => {
@@ -629,13 +629,13 @@ describe('erro do banco nas rotas de listagem', () => {
   it('responde 400 com a mensagem do erro na lista de disponíveis', async () => {
     const res = await request(app).get('/api/doacoes');
     expect(res.status).toBe(400);
-    expect(res.body.erro).toMatch(/no such table/i);
+    expect(res.body.erro).toMatch(/does not exist/i);
   });
 
   it('responde 400 com a mensagem do erro na lista de aceitas', async () => {
     const res = await request(app).get('/api/doacoes/aceitas');
     expect(res.status).toBe(400);
-    expect(res.body.erro).toMatch(/no such table/i);
+    expect(res.body.erro).toMatch(/does not exist/i);
   });
 });
 
@@ -645,5 +645,79 @@ describe('frontend estático', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/html/);
     expect(res.text).toMatch(/Prato Cheio/);
+  });
+});
+
+describe('integração com o PostgreSQL', () => {
+  beforeEach(async () => {
+    await migrar();
+    await limparBanco();
+  });
+  afterAll(async () => {
+    await encerrar();
+  });
+
+  it('em dois aceites simultâneos, só uma ONG consegue (RN3)', async () => {
+    const { body: doacao } = await request(app).post('/api/doacoes').send(doacaoValida());
+    const respostas = await Promise.all(
+      ['ONG A', 'ONG B'].map((ong) => request(app).post(`/api/doacoes/${doacao.id}/aceitar`).send({ ong })),
+    );
+    expect(respostas.map((r) => r.status).sort()).toEqual([200, 400]);
+  });
+
+  it.each(['abc', '1.5', '99999999999'])('trata o id "%s" como doação não encontrada', async (id) => {
+    const res = await request(app).post(`/api/doacoes/${id}/aceitar`);
+    expect(res.status).toBe(400);
+    expect(res.body.erro).toBe('doação não encontrada');
+  });
+
+  it('recusa quantidade que não cabe no banco', async () => {
+    const res = await request(app)
+      .post('/api/doacoes')
+      .send(doacaoValida({ quantidade: 3e9 }));
+    expect(res.body.erro).toBe('quantidade grande demais');
+  });
+});
+
+describe('o doador acompanha suas doações (história 6)', () => {
+  beforeEach(async () => {
+    await migrar();
+    await limparBanco();
+  });
+  afterAll(async () => {
+    await encerrar();
+  });
+
+  const publicar = (extra) => request(app).post('/api/doacoes').send(doacaoValida(extra));
+  const consultar = (doador) => request(app).get('/api/doador/doacoes').query({ doador });
+
+  it('lista só as doações do doador, da mais recente para a mais antiga (CA 6.1, 6.3)', async () => {
+    await publicar({ tipo: 'Pão', doador: 'Padaria' });
+    await publicar({ tipo: 'Arroz', doador: 'Mercado' });
+    await publicar({ tipo: 'Bolo', doador: '  Padaria  ' });
+    await publicar({ tipo: 'Sem nome' });
+    const res = await consultar(' Padaria ');
+    expect(res.body.total).toBe(2);
+    expect(res.body.itens.map((d) => d.tipo)).toEqual(['Bolo', 'Pão']);
+  });
+
+  it('mostra o status e a ONG depois do aceite e da coleta (CA 6.2)', async () => {
+    const { body: doacao } = await publicar({ doador: 'Padaria' });
+    await request(app).post(`/api/doacoes/${doacao.id}/aceitar`).send({ ong: 'Casa da Sopa' });
+    await request(app).post(`/api/doacoes/${doacao.id}/coletar`);
+    const [item] = (await consultar('Padaria')).body.itens;
+    expect(item).toMatchObject({ status: 'coletada', ong: 'Casa da Sopa' });
+  });
+
+  it('devolve lista vazia para doador sem doações (CA 6.4)', async () => {
+    const res = await consultar('Ninguém');
+    expect(res.status).toBe(200);
+    expect(res.body.itens).toEqual([]);
+  });
+
+  it.each([undefined, '   '])('recusa a consulta sem o doador (CA 6.5)', async (doador) => {
+    const res = await consultar(doador);
+    expect(res.status).toBe(400);
+    expect(res.body.erro).toBe('informe o doador');
   });
 });

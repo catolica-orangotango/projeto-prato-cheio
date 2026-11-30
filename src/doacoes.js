@@ -7,6 +7,9 @@ const CAMPOS_OBRIGATORIOS = ['tipo', 'quantidade', 'unidade', 'validade'];
 // Nome gravado quando o pedido de aceite não diz qual ONG está aceitando.
 const ONG_PADRAO = 'ONG';
 
+// Maior valor de uma coluna INTEGER no PostgreSQL.
+const MAIOR_INTEIRO = 2147483647;
+
 const vazio = (valor) => valor === undefined || valor === null || String(valor).trim() === '';
 const hoje = () => new Date().toISOString().slice(0, 10);
 // Formato AAAA-MM-DD e dia que existe no calendário (recusa, por exemplo, 2026-02-31).
@@ -18,7 +21,9 @@ const dataValida = (valor) => {
 
 // Busca a doação pelo id; se não existir, recusa (usado no aceite e na coleta).
 async function buscarExistente(id) {
-  const doacao = await repo.buscarPorId(id);
+  // Id que não é um inteiro válido não existe; sem isto o banco devolveria um erro cru.
+  const valido = /^\d+$/.test(id) && Number(id) <= MAIOR_INTEIRO;
+  const doacao = valido ? await repo.buscarPorId(id) : undefined;
   if (!doacao) {
     throw new Error('doação não encontrada');
   }
@@ -57,6 +62,10 @@ export async function criarDoacao(dados = {}) {
     throw new Error('quantidade deve ser um número inteiro maior que zero');
   }
 
+  if (quantidade > MAIOR_INTEIRO) {
+    throw new Error('quantidade grande demais');
+  }
+
   const validade = String(dados.validade).trim();
   if (!dataValida(validade)) {
     throw new Error('validade inválida: use o formato AAAA-MM-DD');
@@ -70,6 +79,8 @@ export async function criarDoacao(dados = {}) {
     quantidade,
     unidade: String(dados.unidade).trim(),
     validade,
+    // Opcional: sem nome, a doação não aparece no acompanhamento do doador (história 6).
+    doador: vazio(dados.doador) ? null : String(dados.doador).trim(),
   });
 }
 
@@ -142,4 +153,14 @@ export async function estoqueDaOng({ ong } = {}) {
     vencida: d.validade < limite,
   }));
   return { ong: nome, total: itens.length, itens };
+}
+
+// "O doador acompanha o destino das doações que publicou." (história 6)
+export async function doacoesDoDoador({ doador } = {}) {
+  if (vazio(doador)) {
+    throw new Error('informe o doador');
+  }
+  const nome = String(doador).trim();
+  const itens = await repo.listarDoDoador(nome);
+  return { doador: nome, total: itens.length, itens };
 }

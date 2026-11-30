@@ -4,7 +4,7 @@
 
 **Grupo:** Gustavo Vinicius Taques, João Pedro Angélico, Luis Fernando Pereira, Vynicyus Candido
 
-**Estado:** a história zero (publicar, ver, aceitar) roda ponta a ponta; 11 testes verdes com `npm test`. As regras de negócio 1, 2 e 3 estão implementadas e cobertas por teste. As histórias 3, 4 e 5 ficaram para a Unidade 2 (ver "Decisão de análise"). **Atualização da U2:** as histórias 3, 4 e 5 já estão implementadas e testadas (42 testes verdes). A história 5 foi fatiada no [ADR 0005](adr/0005-hu5-estoque-e-doacoes-coletadas.md).
+**Estado:** a história zero (publicar, ver, aceitar) saiu na Unidade 1. As histórias 3, 4 e 5 entraram na Unidade 2 (a 5 fatiada no [ADR 0005](adr/0005-hu5-estoque-e-doacoes-coletadas.md)). Na Unidade 3 o banco passou a ser PostgreSQL e entrou a história 6.
 
 ## Problema central
 
@@ -57,6 +57,7 @@ São objetivos de resultado (*outcome*), não de funcionalidade. Nenhuma tela, p
 | 3 | Como **entregador**, quero confirmar a retirada de uma doação aceita pela minha ONG no local do doador, para que a ONG saiba que o alimento foi recebido e a doação saia das pendentes. | Reformulada na U2. A versão original ("confirmar a presença do doador no ponto de entrega") falhava **V** e **I**: não havia fluxo de coleta e "ponto de entrega" não era modelado. A nova versão fecha o ciclo aceita → coletada. Localização fica com a RN4. |
 | 4 | Como **coordenador da ONG**, quero saber quantas doações coletamos num período, para acompanhar o volume. | Só ficou **E**stimável depois da história 3, que registra a coleta. Critérios revisados na U2 para contar coletas, não aceites ([ADR 0004](adr/0004-hu4-conta-doacoes-coletadas.md)). |
 | 5 | Como **agente da vigilância sanitária**, quero consultar os alimentos perecíveis em estoque da ONG, para auditar a qualidade. | Falhava **E** e **S**: "estoque" pressupõe inventário no tempo, que o modelo não tem. Fatiada na U2: "estoque" passou a ser o que a ONG coletou, com a validade à vista e os vencidos marcados ([ADR 0005](adr/0005-hu5-estoque-e-doacoes-coletadas.md)). |
+| 6 | Como **doador**, quero acompanhar as doações que publiquei, para saber se alguém vai aproveitá-las. | Incluída na Unidade 3. Sem cadastro, o doador se identifica pelo nome: quem souber o nome consulta. |
 
 ## Critérios de aceite
 
@@ -94,6 +95,14 @@ São objetivos de resultado (*outcome*), não de funcionalidade. Nenhuma tela, p
 - **CA 5.3**: Dado doações disponíveis, só aceitas e coletadas por outras ONGs; Quando o agente consulta a ONG A; Então apenas as doações coletadas pela ONG A entram na lista.
 - **CA 5.4**: Dado uma ONG sem doações coletadas; Quando o agente consulta; Então o sistema devolve uma lista vazia, sem erro.
 - **CA 5.5**: Dado uma consulta sem a ONG; Quando o agente consulta; Então o sistema recusa e informa o motivo.
+
+**História 6: doador acompanha suas doações** (implementada na U3)
+
+- **CA 6.1**: Dado doações publicadas com o nome do doador; Quando ele consulta; Então só as dele são listadas.
+- **CA 6.2**: Dado uma doação aceita ou coletada; Quando o doador consulta; Então vê a situação atual e a ONG.
+- **CA 6.3**: Dado várias doações do doador; Quando ele consulta; Então a mais recente vem primeiro.
+- **CA 6.4**: Dado um doador sem doações; Quando consulta; Então recebe lista vazia, sem erro.
+- **CA 6.5**: Dado uma consulta sem o nome; Quando enviada; Então o sistema recusa e informa o motivo.
 
 ## Riscos
 

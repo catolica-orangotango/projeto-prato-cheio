@@ -1,18 +1,21 @@
 // Camada de dados do Prato Cheio — acesso ao banco.
-// A conexão e o schema já estão prontos em src/db.js.
+// A conexão e o schema ficam em src/db.js.
 //
 // Marcador de parâmetro é `?` (SQL parametrizado evita injeção):
 //   const { rows } = await query('SELECT * FROM doacoes WHERE id = ?', [id]);
 import { query } from './db.js';
 import { STATUS } from './status.js';
 
+// Instante atual em UTC como 'AAAA-MM-DD HH:MM:SS', o formato das colunas de data.
+const agora = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+
 // Insere a doação e devolve a linha criada (com id, status e criada_em).
-export async function inserir({ tipo, quantidade, unidade, validade }) {
+export async function inserir({ tipo, quantidade, unidade, validade, doador }) {
   const { rows } = await query(
-    `INSERT INTO doacoes (tipo, quantidade, unidade, validade)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO doacoes (tipo, quantidade, unidade, validade, doador)
+     VALUES (?, ?, ?, ?, ?)
      RETURNING *`,
-    [tipo, quantidade, unidade, validade],
+    [tipo, quantidade, unidade, validade, doador],
   );
   return rows[0];
 }
@@ -23,9 +26,9 @@ export async function listarDisponiveis() {
   const { rows } = await query(
     `SELECT * FROM doacoes
      WHERE status = ?
-       AND validade >= date('now')
+       AND validade >= ?
      ORDER BY validade ASC, id ASC`,
-    [STATUS.DISPONIVEL],
+    [STATUS.DISPONIVEL, agora().slice(0, 10)],
   );
   return rows;
 }
@@ -43,10 +46,10 @@ export async function buscarPorId(id) {
 export async function aceitar(id, ong) {
   const { rows } = await query(
     `UPDATE doacoes
-     SET status = ?, ong = ?, aceita_em = datetime('now')
+     SET status = ?, ong = ?, aceita_em = ?
      WHERE id = ? AND status = ?
      RETURNING *`,
-    [STATUS.ACEITA, ong, id, STATUS.DISPONIVEL],
+    [STATUS.ACEITA, ong, agora(), id, STATUS.DISPONIVEL],
   );
   return rows[0];
 }
@@ -68,10 +71,10 @@ export async function listarAceitas() {
 export async function coletar(id) {
   const { rows } = await query(
     `UPDATE doacoes
-     SET status = ?, coletada_em = datetime('now')
+     SET status = ?, coletada_em = ?
      WHERE id = ? AND status = ?
      RETURNING *`,
-    [STATUS.COLETADA, id, STATUS.ACEITA],
+    [STATUS.COLETADA, agora(), id, STATUS.ACEITA],
   );
   return rows[0];
 }
@@ -86,10 +89,10 @@ export async function contarColetadas(ong, inicio, fim) {
     `SELECT COUNT(*) AS total FROM doacoes
      WHERE status = ?
        AND ong = ?
-       AND date(coletada_em) BETWEEN ? AND ?`,
+       AND left(coletada_em, 10) BETWEEN ? AND ?`,
     [STATUS.COLETADA, ong, inicio, fim],
   );
-  // Number(): no PostgreSQL o COUNT(*) volta como bigint, que o driver entrega como texto.
+  // Number(): o COUNT(*) volta como bigint, que o driver entrega como texto.
   return Number(rows[0].total);
 }
 
@@ -104,5 +107,12 @@ export async function listarColetadasDaOng(ong) {
      ORDER BY validade ASC, id ASC`,
     [STATUS.COLETADA, ong],
   );
+  return rows;
+}
+
+// Doações publicadas pelo doador, em qualquer status, da mais recente para a mais antiga.
+// História 6.
+export async function listarDoDoador(doador) {
+  const { rows } = await query('SELECT * FROM doacoes WHERE doador = ? ORDER BY id DESC', [doador]);
   return rows;
 }
