@@ -16,23 +16,24 @@ Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
 
 ## Como rodar
 
-Requisito: **Node.js 22.13 ou superior**. Mais nada — o banco da Unidade 1 é SQLite, embutido no próprio Node.
+Requisitos: **Node.js 22.13 ou superior** e **Docker** (para o PostgreSQL local, [ADR 0001](docs/adr/0001-banco-de-dados-sqlite-para-postgresql.md)).
 
 > Esta é a **stack preferencial** da disciplina. Se o seu grupo optar por outra, registre o ADR de justificativa e garanta os mesmos compromissos: repositório público com CI verde, rota de saúde, testes por um comando, os três comandos documentados aqui no README e banco relacional migrado para PostgreSQL na Unidade 3.
 
 ```bash
+docker compose up -d --wait   # sobe o PostgreSQL local
 npm install       # só na primeira vez
-npm run db:migrar # cria o schema (arquivo dados.sqlite)
+npm run db:migrar # cria o schema
 npm start         # sobe em http://localhost:3000
 npm test          # roda os testes de API e regras (detalhes abaixo)
 npm run dev       # sobe recarregando a cada alteração
 ```
 
-> **Atenção:** não deixe o repositório dentro de uma pasta sincronizada (OneDrive, Google Drive, Dropbox) nem em disco de rede. O SQLite precisa de trava de arquivo e nesses lugares falha com `disk I/O error`. Clone em uma pasta local comum, por exemplo `~/dev/`.
+Sem configurar nada, a aplicação usa o banco do `docker-compose.yml`. Para outro PostgreSQL, defina `DATABASE_URL` (veja [`.env.example`](.env.example)). Se a porta 5432 já estiver em uso, suba com `PORTA_BANCO=5433` e use 5433 em `DATABASE_URL` e `DATABASE_URL_TESTE`. Os dados de um `dados.sqlite` antigo **não** são copiados.
 
 ## Como rodar os testes
 
-São dois tipos de teste, os dois com **Node.js 22.13 ou superior** (com nvm: `nvm use 22`). Nenhum deles toca o `dados.sqlite`: todos usam SQLite **em memória**.
+São dois tipos de teste, os dois com **Node.js 22.13 ou superior** (com nvm: `nvm use 22`). Os dois precisam do PostgreSQL no ar e usam o banco `pratocheio_teste`, que é **apagado** a cada execução (troque com `DATABASE_URL_TESTE`). Se o volume do Docker é antigo e esse banco não existe: `docker compose exec postgres createdb -U pratocheio pratocheio_teste`.
 
 ### Testes de API e regras de negócio (Vitest)
 
@@ -43,19 +44,16 @@ npm test                 # roda todos, em segundos
 npm run test:cobertura   # o mesmo, com relatório em coverage/index.html
 ```
 
-> Ao rodar `npm test` o Node imprime `ExperimentalWarning: SQLite is an experimental feature`.
-> É esperado — o módulo embutido `node:sqlite` ainda é marcado como experimental. Não é erro e não reprova o CI.
-
 ### Testes de fluxo pela interface (Playwright)
 
-Ficam em `tests/e2e/*.e2e.js`. Abrem o Chromium em tamanho de celular e clicam na tela como o usuário, cobrindo as histórias 1 a 5 ([ADR 0007](docs/adr/0007-playwright-para-testes-de-fluxo.md)). Por usarem navegador, ficam fora do `npm test`.
+Ficam em `tests/e2e/*.e2e.js`. Abrem o Chromium em tamanho de celular e clicam na tela como o usuário, cobrindo as histórias 1 a 6 ([ADR 0007](docs/adr/0007-playwright-para-testes-de-fluxo.md)). Por usarem navegador, ficam fora do `npm test`.
 
 ```bash
 npx playwright install chromium   # só na primeira vez: baixa o navegador (~120 MB)
 npm run test:e2e                  # roda todos
 ```
 
-O `npm run test:e2e` sobe sozinho o próprio servidor, na porta 3100, com banco em memória; não precisa rodar `npm start` antes.
+O `npm run test:e2e` sobe sozinho o próprio servidor, na porta 3100, com o banco de teste; não precisa rodar `npm start` antes.
 
 ```bash
 npx playwright test publicar   # só um arquivo (nome parcial serve)
@@ -74,7 +72,7 @@ npm run formatar         # Prettier: formata src/, tests/ e configs
 npm run formatar:checar  # Prettier: só confere, sem alterar
 ```
 
-O CI (`.github/workflows/ci.yml`) roda lint, formatação, `npm run test:cobertura` e, num job separado, `npm run test:e2e`. O Pull Request só entra com tudo verde.
+O CI (`.github/workflows/ci.yml`) roda lint, formatação, `npm run test:cobertura` e, num job separado, `npm run test:e2e`, os dois com um PostgreSQL de serviço. O Pull Request só entra com tudo verde.
 
 ## Documentação
 
@@ -89,28 +87,18 @@ Toda a documentação do projeto fica na pasta [`docs/`](docs/):
 | **Retrospectivas** de cada iteração | [`docs/retrospectivas/`](docs/retrospectivas/) |
 | **Atividades de aula** | [`docs/atividades/`](docs/atividades/) |
 
-## O banco: SQLite agora, PostgreSQL depois
+## O banco: PostgreSQL
 
-| Unidade | Banco | O que precisa instalar |
-|---|---|---|
-| 1 — Análise | **SQLite** (`node:sqlite`, embutido) | nada além do Node |
-| 2 — Projeto | SQLite | nada |
-| 3 — Construção | **PostgreSQL** (após refatorar) | um PostgreSQL acessível — o caminho é escolha do grupo |
-
-A troca não é acidente de percurso: na Unidade 2 vocês registram a decisão em um **ADR** (alternativas, consequências, riscos) e na Unidade 3 executam a **refatoração** — com os testes existentes provando que o comportamento se manteve.
-
-O `src/db.js` foi desenhado para isso: ele expõe `query()` devolvendo `{ rows }`, então a troca do banco fica contida nele e não vaza para as regras de negócio.
-
-**Como o PostgreSQL vai subir é decisão do grupo**, comparada no mesmo ADR: instalar o PostgreSQL na máquina, subir um contêiner, ou usar um serviço gerenciado gratuito (Neon, Supabase, Render). A disciplina não impõe o caminho — exige o banco alcançável por `DATABASE_URL`, o schema migrado e o CI verde. Cada opção tem custo e risco diferentes, e reconhecê-los é parte da decisão.
+Na Unidade 1 o projeto usava SQLite. A troca para **PostgreSQL** foi decidida no [ADR 0001](docs/adr/0001-banco-de-dados-sqlite-para-postgresql.md) e implementada na Unidade 3: contêiner `postgres:16-alpine` no desenvolvimento e no CI, driver `pg`, SQL direto. A conexão e o schema ficam em `src/db.js`.
 
 ## Estrutura
 
 ```
 src/server.js        entrypoint (npm start)
-src/db.js            conexão e schema do banco (pronto)
+src/db.js            conexão e schema do banco (PostgreSQL)
 src/app.js           rotas da API
-src/doacoes.js       regras de negócio      <- implementar (U1)
-src/repositorio.js   acesso ao banco (SQL)  <- implementar (U1)
+src/doacoes.js       regras de negócio
+src/repositorio.js   acesso ao banco (SQL)
 public/index.html    interface (funciona no celular)
 tests/               testes de API e regras (Vitest)
 tests/e2e/           testes de fluxo pela interface (Playwright)
@@ -139,13 +127,9 @@ peça a revisão de **outro integrante**. Só então faça o merge.
 
 ## O que já está pronto e o que falta
 
-Pronto: estrutura do projeto, interface básica, rota de saúde, **conexão com o banco e o schema** (`src/db.js`), CI configurado e um teste passando (prova que a aplicação sobe).
+Pronto: histórias 1 a 6 implementadas e testadas, sobre PostgreSQL, com CI.
 
-Falta (Trabalho 1 — walking skeleton): implementar `src/doacoes.js` (regras) e
-`src/repositorio.js` (SQL) para que a história zero funcione ponta a ponta —
-**um doador publica uma doação → uma ONG vê a doação → a ONG a aceita e ela sai da lista.**
-Os critérios de aceite estão em `tests/doacoes.test.js` como `it.todo`: troque cada um
-por um teste de verdade conforme implementa.
+Falta: autenticação (ONG, doador e vigilância são texto livre), escolher a ONG na tela de aceite, mostrar a data de criação na tela, tipos de data com fuso e a cópia de dados antigos do SQLite.
 
 ## Uso de IA
 
