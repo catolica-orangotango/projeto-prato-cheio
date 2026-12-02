@@ -1,0 +1,67 @@
+Commit testado: 79a9475 docs: atualiza README, análise, projeto e ADR 0001 para o PostgreSQL
+Banco: PostgreSQL 16 (docker compose)
+
+$ npm run test:cobertura
+
+> prato-cheio@0.1.0 test:cobertura
+> vitest run --coverage
+
+
+ RUN  v5.1.1 C:/Users/vynic/ProjectCode/projeto-prato-cheio
+      Coverage enabled with v8
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  14:29:12
+   Duration  1.85s (tests 75%, import 19%, transform 5%, worker 1%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+----------------|---------|----------|---------|---------|-------------------
+All files       |   99.25 |    96.49 |   97.77 |     100 |                   
+ db.js          |   94.11 |    71.42 |   85.71 |     100 | 12,61             
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 99.25% ( 134/135 )
+Branches     : 96.49% ( 55/57 )
+Functions    : 97.77% ( 44/45 )
+Lines        : 100% ( 127/127 )
+================================================================================
+
+$ npm run test:e2e
+
+> prato-cheio@0.1.0 test:e2e
+> playwright test
+
+
+Running 22 tests using 1 worker
+
+(node:20316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\aceitar-e-coletar.e2e.js:20:1 › história 2: aceitar move a doação para "Aguardando retirada" (1.2s)
+  ok  2 tests\e2e\aceitar-e-coletar.e2e.js:28:1 › RN3: aceitar doação que outra ONG já aceitou mostra o motivo (298ms)
+  ok  3 tests\e2e\aceitar-e-coletar.e2e.js:40:1 › história 3: confirmar retirada tira a doação da lista (336ms)
+  ok  4 tests\e2e\aceitar-e-coletar.e2e.js:48:1 › história 3: retirada já confirmada em outra tela mostra o motivo (420ms)
+  ok  5 tests\e2e\doador.e2e.js:12:1 › publica com o nome e acompanha a situação (452ms)
+  ok  6 tests\e2e\doador.e2e.js:27:1 › consulta sem o doador é recusada (245ms)
+  ok  7 tests\e2e\geral.e2e.js:5:1 › abre sem erros de JavaScript (161ms)
+  ok  8 tests\e2e\geral.e2e.js:14:1 › cabe na largura do celular, sem rolagem horizontal (150ms)
+  ok  9 tests\e2e\geral.e2e.js:20:1 › servidor fora do ar: avisa e mantém o que foi digitado (288ms)
+  ok 10 tests\e2e\publicar.e2e.js:12:1 › CA 1.1: publicar doação válida limpa o formulário e a mostra na lista (297ms)
+  ok 11 tests\e2e\publicar.e2e.js:27:1 › CA 1.1: validade de hoje é aceita (273ms)
+  ok 12 tests\e2e\publicar.e2e.js:36:1 › CA 1.2: campos em branco são todos listados e o que foi digitado fica (273ms)
+  ok 13 tests\e2e\publicar.e2e.js:47:1 › CA 1.2: validade vencida é recusada (281ms)
+  ok 14 tests\e2e\publicar.e2e.js:57:1 › CA 1.2: quantidade zero é recusada (295ms)
+  ok 15 tests\e2e\relatorios.e2e.js:32:3 › história 4 › conta a coleta de hoje (296ms)
+  ok 16 tests\e2e\relatorios.e2e.js:39:3 › história 4 › período sem coletas dá zero (288ms)
+  ok 17 tests\e2e\relatorios.e2e.js:46:3 › história 4 › espaços nas pontas do nome da ONG são ignorados (296ms)
+  ok 18 tests\e2e\relatorios.e2e.js:51:3 › história 4 › início depois do fim é recusado (331ms)
+  ok 19 tests\e2e\relatorios.e2e.js:58:3 › história 4 › datas em branco são recusadas (333ms)
+  ok 20 tests\e2e\relatorios.e2e.js:74:3 › história 5 › lista só o que a ONG coletou, sem marcar como vencida (344ms)
+  ok 21 tests\e2e\relatorios.e2e.js:83:3 › história 5 › ONG sem coletas devolve lista vazia, sem erro (289ms)
+  ok 22 tests\e2e\relatorios.e2e.js:90:3 › história 5 › ONG em branco é recusada e a lista é limpa (364ms)
+
+  22 passed (10.2s)

@@ -1,0 +1,2 @@
+# Script de shell precisa de LF, inclusive no checkout do Windows.
+*.sh text eol=lf
