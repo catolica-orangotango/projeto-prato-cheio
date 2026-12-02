@@ -2,6 +2,8 @@
 
 *Unidade 3 · integração · 2026-11-30 · código testado: commit `79a9475` (branch `feat/integracao-postgresql`)*
 
+Roteiro da demonstração: [roteiro-demonstracao.md](roteiro-demonstracao.md).
+
 ## 1. Como repetir
 
 ```bash
@@ -22,8 +24,8 @@ Se a porta 5432 estiver ocupada, veja a seção "Como rodar" do [README](../READ
 | Testes de fluxo pela tela, com PostgreSQL | 22 de 22 | [testes-postgresql.txt](evidencias/testes-postgresql.txt) |
 | Cenários HTTP contra o sistema no ar | todos os passos OK | [cenarios.txt](evidencias/cenarios.txt) |
 | Estado gravado no banco | PostgreSQL 16, linhas conferidas por `psql` | [banco-postgresql.txt](evidencias/banco-postgresql.txt) |
-| Pipeline no GitHub (`.github/workflows/ci.yml`) | **pendente:** ainda não rodou para este código; roda ao abrir o Pull Request | link da execução: a registrar |
-| Merge na `main` | **pendente:** os incrementos anteriores já estão na `main` (`git log --merges`); a integração com PostgreSQL aguarda o Pull Request | histórico de merges |
+| Pipeline no GitHub (`.github/workflows/ci.yml`) | verde no merge da `main`: `build-e-testes` (lint, formatação, testes com cobertura, aplicação sobe) e `testes-de-fluxo` (Playwright), os dois com PostgreSQL 16 | [execução 46479127494](https://github.com/catolica-orangotango/projeto-prato-cheio/actions/runs/46479127494) |
+| Merge na `main` | integração com PostgreSQL na `main` pelo PR #49 (merge `e5b4f9d`, 2026-11-30); os incrementos anteriores entraram pelos PRs #19 a #48 | [PR #49](https://github.com/catolica-orangotango/projeto-prato-cheio/pull/49); `git log --merges` |
 
 ## 3. Cenários de integração
 

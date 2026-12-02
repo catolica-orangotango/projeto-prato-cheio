@@ -83,6 +83,7 @@ Toda a documentação do projeto fica na pasta [`docs/`](docs/):
 | **Análise**: stakeholders, histórias de usuário, critérios de aceite (CA), regras de negócio (RN), riscos | [`docs/analise.md`](docs/analise.md) |
 | **Projeto**: arquitetura, decisões de projeto (D1, D2…), como cada história foi implementada e testada | [`docs/projeto.md`](docs/projeto.md) |
 | **Validação**: cenários de integração, evidências e critérios de aceite | [`docs/validacao.md`](docs/validacao.md) |
+| **Roteiro da demonstração** de 3 minutos: fluxo, caso de erro e limitações | [`docs/roteiro-demonstracao.md`](docs/roteiro-demonstracao.md) |
 | **ADRs**: cada decisão arquitetural com contexto, alternativas e consequências (modelo em `0000`) | [`docs/adr/`](docs/adr/) |
 | **Diagramas UML**: versão gerada pela IA, versão final e correções | [`docs/diagramas/`](docs/diagramas/) |
 | **Retrospectivas** de cada iteração | [`docs/retrospectivas/`](docs/retrospectivas/) |
